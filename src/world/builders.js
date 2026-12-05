@@ -4,15 +4,24 @@ import { CONFIG } from '../config.js';
 const C = CONFIG.colors;
 const materialCache = new Map();
 
+function createToonRamp(bands) {
+  const ramp = new THREE.DataTexture(new Uint8Array(bands), bands.length, 1, THREE.RedFormat);
+  ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+  ramp.generateMipmaps = false;
+  ramp.needsUpdate = true;
+  return ramp;
+}
+
+export const toonRamp = createToonRamp(CONFIG.render.toonBands);
+
 export function material(color, { emissive = 0, intensity = 0, opacity = 1, flat = true } = {}) {
   const key = `${color}|${emissive}|${intensity}|${opacity}|${flat}`;
   if (!materialCache.has(key)) {
-    materialCache.set(key, new THREE.MeshStandardMaterial({
+    materialCache.set(key, new THREE.MeshToonMaterial({
       color,
       emissive,
       emissiveIntensity: intensity,
-      roughness: 0.85,
-      metalness: 0,
+      gradientMap: toonRamp,
       flatShading: flat,
       transparent: opacity < 1,
       opacity,

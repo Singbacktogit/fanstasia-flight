@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { createRng } from '../random.js';
-import { material } from './builders.js';
+import { material, toonRamp } from './builders.js';
 
 function skyDome(colors) {
   const geometry = new THREE.SphereGeometry(950, 32, 16);
@@ -86,7 +86,7 @@ export function buildEnvironment(scene, config) {
   texture.repeat.set(world.cobbleRadius / 8, world.cobbleRadius / 8);
   const cobble = new THREE.Mesh(
     new THREE.CircleGeometry(world.cobbleRadius, 72),
-    new THREE.MeshStandardMaterial({ map: texture, roughness: 0.95 }),
+    new THREE.MeshToonMaterial({ map: texture, gradientMap: toonRamp }),
   );
   cobble.rotation.x = -Math.PI / 2;
   cobble.position.y = 0.08;
