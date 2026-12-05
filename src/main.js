@@ -177,7 +177,7 @@ async function main() {
   ui.ready(backend);
 
   if (import.meta.env.DEV) {
-    window.__fantasia = { machine, flight, rings, colliders, layout, backend, CONFIG };
+    window.__fantasia = { machine, flight, rings, colliders, layout, backend, CONFIG, renderer };
   }
 }
 

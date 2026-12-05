@@ -17,16 +17,17 @@ export const toonRamp = createToonRamp(CONFIG.render.toonBands);
 export function material(color, { emissive = 0, intensity = 0, opacity = 1, flat = true } = {}) {
   const key = `${color}|${emissive}|${intensity}|${opacity}|${flat}`;
   if (!materialCache.has(key)) {
-    materialCache.set(key, new THREE.MeshToonMaterial({
+    const mat = new THREE.MeshToonNodeMaterial({
       color,
       emissive,
       emissiveIntensity: intensity,
       gradientMap: toonRamp,
-      flatShading: flat,
       transparent: opacity < 1,
       opacity,
       depthWrite: opacity >= 1,
-    }));
+    });
+    mat.flatShading = flat;
+    materialCache.set(key, mat);
   }
   return materialCache.get(key);
 }
@@ -185,21 +186,55 @@ function island(rec) {
 
 export const builders = { house, tower, tree, lantern, crystal, island };
 
+// The builders produce a scene graph that is never rendered. Every mesh in it
+// becomes one instance of the InstancedMesh for its (geometry, material) pair,
+// so the town costs one draw call per pair instead of one per mesh.
 export function buildTown(layout) {
-  const group = new THREE.Group();
-  const animated = [];
-  for (const rec of layout) {
+  const objects = layout.map((rec) => {
     const obj = builders[rec.kind](rec);
     obj.position.set(rec.x, rec.y ?? 0, rec.z);
     obj.rotation.y = rec.rot;
     obj.scale.setScalar(rec.scale);
-    group.add(obj);
-    if (obj.userData.animate) animated.push(obj.userData.animate);
+    obj.updateMatrixWorld(true);
+    return obj;
+  });
+
+  const batches = new Map();
+  for (const obj of objects) {
+    obj.traverse((m) => {
+      if (!m.isMesh) return;
+      const key = `${m.geometry.uuid}|${m.material.uuid}`;
+      if (!batches.has(key)) batches.set(key, { geometry: m.geometry, material: m.material, members: [] });
+      batches.get(key).members.push({ mesh: m, animated: Boolean(obj.userData.animate) });
+    });
   }
+
+  const group = new THREE.Group();
+  const live = [];
+  for (const { geometry, material: mat, members } of batches.values()) {
+    const instanced = new THREE.InstancedMesh(geometry, mat, members.length);
+    members.forEach(({ mesh: m, animated }, i) => {
+      instanced.setMatrixAt(i, m.matrixWorld);
+      if (animated) live.push({ instanced, index: i, mesh: m });
+    });
+    instanced.computeBoundingSphere();
+    instanced.frustumCulled = !members.some((m) => m.animated);
+    group.add(instanced);
+  }
+
+  const animatedObjects = objects.filter((obj) => obj.userData.animate);
+  const dirty = new Set(live.map((l) => l.instanced));
   return {
     group,
+    batchCount: batches.size,
+    meshCount: objects.reduce((n, obj) => { obj.traverse((m) => { if (m.isMesh) n++; }); return n; }, 0),
     update(t) {
-      for (const animate of animated) animate(t);
+      for (const obj of animatedObjects) {
+        obj.userData.animate(t);
+        obj.updateMatrixWorld(true);
+      }
+      for (const { instanced, index, mesh: m } of live) instanced.setMatrixAt(index, m.matrixWorld);
+      for (const instanced of dirty) instanced.instanceMatrix.needsUpdate = true;
     },
   };
 }

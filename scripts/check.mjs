@@ -4,6 +4,7 @@ import { createGameState, TRANSITIONS } from '../src/game/state.js';
 import { createFlightState, step, floorAt } from '../src/game/flight.js';
 import { createRings, collectRings, ringCounts, nearestOpenRing } from '../src/game/rings.js';
 import { generateTownLayout, collidersOf } from '../src/world/townLayout.js';
+import { buildTown } from '../src/world/builders.js';
 
 const results = [];
 const check = (name, fn) => {
@@ -138,6 +139,21 @@ check('autopilot through real step() collects every ring', () => {
   }
   console.log(`    collected ${ringCounts(rings).collected}/${rings.length} in ${time.toFixed(1)}s of sim time`);
   assert.equal(ringCounts(rings).collected, rings.length);
+});
+
+check('town draws within its batch budget and animation still moves', () => {
+  const town = buildTown(layout);
+  const instances = town.group.children.reduce((n, batch) => n + batch.count, 0);
+  console.log(`    ${town.meshCount} meshes in ${town.batchCount} batches (budget ${CONFIG.render.townBatchBudget})`);
+  assert.equal(instances, town.meshCount);
+  assert.ok(town.batchCount <= CONFIG.render.townBatchBudget);
+  const snapshot = () => town.group.children.map((batch) => Array.from(batch.instanceMatrix.array));
+  town.update(0);
+  const before = snapshot();
+  town.update(1.7);
+  const after = snapshot();
+  const changed = before.flat().filter((v, i) => Math.abs(v - after.flat()[i]) > 1e-6).length;
+  assert.ok(changed > 0 && changed < before.flat().length);
 });
 
 console.log(`\n${results.length} checks passed`);

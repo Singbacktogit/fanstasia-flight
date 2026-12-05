@@ -86,7 +86,7 @@ export function buildEnvironment(scene, config) {
   texture.repeat.set(world.cobbleRadius / 8, world.cobbleRadius / 8);
   const cobble = new THREE.Mesh(
     new THREE.CircleGeometry(world.cobbleRadius, 72),
-    new THREE.MeshToonMaterial({ map: texture, gradientMap: toonRamp }),
+    new THREE.MeshToonNodeMaterial({ map: texture, gradientMap: toonRamp }),
   );
   cobble.rotation.x = -Math.PI / 2;
   cobble.position.y = 0.08;

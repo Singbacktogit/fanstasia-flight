@@ -98,6 +98,7 @@ export const CONFIG = {
   render: {
     maxPixelRatio: 2,
     toonBands: [70, 150, 215, 255],
+    townBatchBudget: 60,
     bloom: { strength: 0.75, radius: 0.35, threshold: 0.82 },
     fogNear: 140,
     fogFar: 720,
