@@ -99,6 +99,8 @@ export const CONFIG = {
     maxPixelRatio: 2,
     toonBands: [70, 150, 215, 255],
     townBatchBudget: 60,
+    shadow: { mapSize: 4096, extent: 330, bias: -0.0004, normalBias: 0.4 },
+    outline: { color: 0x14261f, thickness: 0.0025 },
     bloom: { strength: 0.75, radius: 0.35, threshold: 0.82 },
     fogNear: 140,
     fogFar: 720,

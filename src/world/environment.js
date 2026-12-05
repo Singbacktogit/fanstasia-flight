@@ -97,5 +97,12 @@ export function buildEnvironment(scene, config) {
   scene.add(new THREE.HemisphereLight(colors.hemiSky, colors.hemiGround, 1.4));
   const sun = new THREE.DirectionalLight(colors.sun, 2.2);
   sun.position.set(160, 240, 90);
+  const { mapSize, extent, bias, normalBias } = render.shadow;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(mapSize, mapSize);
+  Object.assign(sun.shadow.camera, { left: -extent, right: extent, top: extent, bottom: -extent, near: 1, far: 700 });
+  sun.shadow.camera.updateProjectionMatrix();
+  Object.assign(sun.shadow, { bias, normalBias });
   scene.add(sun);
+  ground.receiveShadow = cobble.receiveShadow = true;
 }

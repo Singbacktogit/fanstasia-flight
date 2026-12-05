@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { pass } from 'three/tsl';
+import { toonOutlinePass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { CONFIG } from './config.js';
 import { createGameState } from './game/state.js';
@@ -38,6 +38,7 @@ async function main() {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
   document.getElementById('app').appendChild(renderer.domElement);
   await renderer.init();
 
@@ -54,9 +55,11 @@ async function main() {
   const sparkles = createSparkles(CONFIG);
   const trail = createTrail(CONFIG);
   scene.add(town.group, ringView.group, craft.root, sparkles.mesh, trail.mesh);
+  craft.root.traverse((o) => { o.castShadow = true; });
 
   const pipeline = new THREE.RenderPipeline(renderer);
-  const scenePass = pass(scene, camera);
+  const outline = CONFIG.render.outline;
+  const scenePass = toonOutlinePass(scene, camera, new THREE.Color(outline.color), outline.thickness);
   const color = scenePass.getTextureNode('output');
   const b = CONFIG.render.bloom;
   pipeline.outputNode = color.add(bloom(color, b.strength, b.radius, b.threshold));

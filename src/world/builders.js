@@ -219,6 +219,7 @@ export function buildTown(layout) {
     });
     instanced.computeBoundingSphere();
     instanced.frustumCulled = !members.some((m) => m.animated);
+    instanced.castShadow = instanced.receiveShadow = true;
     group.add(instanced);
   }
 
